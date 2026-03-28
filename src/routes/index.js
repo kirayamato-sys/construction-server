@@ -70,3 +70,27 @@ router.get ('/sites/:siteCode/live',
   requireRole('manager'),                       site.getLiveStatus);
 
 module.exports = router;
+// 현장 정보 수정
+router.patch('/sites/:siteCode', async (req, res) => {
+  try {
+    const { siteCode } = req.params;
+    const { name, address, radius, checkinStartHour, checkinEndHour } = req.body;
+    await db.query(
+      `UPDATE sites SET name=COALESCE($1,name), address=COALESCE($2,address), radius=COALESCE($3,radius), checkin_start_hour=COALESCE($4,checkin_start_hour), checkin_end_hour=COALESCE($5,checkin_end_hour) WHERE site_code=$6`,
+      [name, address, radius, checkinStartHour, checkinEndHour, siteCode]
+    );
+    const r = await db.query('SELECT * FROM sites WHERE site_code=$1', [siteCode]);
+    res.json(r.rows[0]);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// 근로자 권한 변경
+router.patch('/workers/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { role } = req.body;
+    await db.query('UPDATE workers SET role=$1 WHERE id=$2', [role, id]);
+    const r = await db.query('SELECT * FROM workers WHERE id=$1', [id]);
+    res.json(r.rows[0]);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
